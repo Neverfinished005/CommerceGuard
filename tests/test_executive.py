@@ -5,7 +5,7 @@ from zipfile import ZipFile
 import unittest
 
 from tableauhyperapi import Connection, HyperProcess, Telemetry
-from executive import EXTRACT, SELLERS, inputs
+from executive import EXTRACT, SELLERS, TIERS, inputs
 from pipeline import OUT
 
 
@@ -39,3 +39,17 @@ class ExecutiveTest(unittest.TestCase):
                         rows=db.execute_list_query('SELECT * FROM "Extract"."Extract"')
                         self.assertEqual(sorted(map(tuple,rows)),
                                          sorted(expected.itertuples(index=False,name=None)))
+
+    def test_priority_palette_and_spacing(self):
+        with ZipFile(OUT/'CommerceGuard-Executive.twbx') as archive:
+            root=ET.fromstring(archive.read('CommerceGuard-Executive.twb'))
+        source=root.find("datasources/datasource[@name='queue']")
+        palette=source.find("style/style-rule/encoding[@attr='color']")
+        self.assertEqual(palette.get('field'),'[none:Result:nk]')
+        self.assertEqual({m.findtext('bucket').strip('"'):m.get('to')
+                          for m in palette.findall('map')},TIERS)
+        for name in ['Risk bands','Payment gaps','Seller delays']:
+            sheet=root.find(f"worksheets/worksheet[@name='{name}']")
+            axis=sheet.find("table/style/style-rule[@element='axis']/format")
+            self.assertEqual(axis.get('field'),sheet.findtext('table/cols'))
+            self.assertEqual(axis.get('value'),'false')

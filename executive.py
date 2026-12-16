@@ -93,6 +93,14 @@ def workbook(root,queue):
         seller_xml=seller_xml.replace(old,new)
     seller=ET.fromstring(seller_xml)
     root.find('datasources').append(seller)
+    # Tableau resolves categorical palettes on the datasource's local field instance.
+    instance = root.find(".//column-instance[@name='[none:Result:nk]']")
+    source.append(deepcopy(instance))
+    source.find("column[@name='[Gap]']").set('default-format','n#,##0.00')
+    palette = add(add(add(source,'style'),'style-rule',element='mark'),
+                  'encoding',attr='color',field=instance.get('name'),type='palette')
+    for label,color in TIERS.items():
+        add(add(palette,'map',to=color),'bucket').text=f'"{label}"'
     sheets=root.find('worksheets')
     template=deepcopy(sheets[0])
     sheets.clear()
@@ -134,13 +142,16 @@ def workbook(root,queue):
         if band:
             attr='[queue].[none:Result:nk]'
             add(enc,'color',column=attr)
-            palette=add(add(table.find('style'),'style-rule',element='mark'),
-                        'encoding',attr='color',field=attr,type='palette')
-            for label,color in TIERS.items():
-                add(add(palette,'map',to=color),'bucket').text=f'"{label}"'
+        if name in ('Risk bands', 'Payment gaps', 'Seller delays'):
+            # The marks carry the values. Reclaim the axis and field captions for rows.
+            style=table.find('style')
+            add(add(style,'style-rule',element='axis'),'format',
+                {'attr':'display','class':'0','field':field,'scope':'cols','value':'false'})
+            add(add(style,'style-rule',element='label'),'format',attr='display',
+                field=f'[{db}].[none:{dimension}:nk]',value='false')
         add(enc,'text',column=field)
         rule=add(add(pane,'style'),'style-rule',element='mark')
-        for attr,val in [('mark-labels-show','true'),('mark-labels-cull','true')]:
+        for attr,val in [('mark-labels-show','true'),('mark-labels-cull','false' if dimension=='Result' else 'true')]:
             add(rule,'format',attr=attr,value=val)
         if not band:
             add(rule,'format',attr='mark-color',value=NAVY if db=='sellers' else TEAL)
