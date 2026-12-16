@@ -1,6 +1,6 @@
 # Desktop acceptance checklist
 
-The generated TWBX contains an active Tableau Hyper extract, a CSV snapshot for refresh and the workbook XML. Successful archive checks cannot prove Tableau compatibility. Open it in Tableau Desktop locally. Keep the workbook private.
+The generated TWBX contains a direct connection to an embedded Hyper database, a CSV snapshot for audit checks and the workbook XML. Successful archive checks cannot prove Tableau compatibility. Open reports/CommerceGuard-Direct.twbx locally. Keep the workbook private.
 
 1. Confirm Monthly cases uses Month and SUM(Cases), split by Result. Order priority uses Month, Order and SUM(Priority).
 2. On Investigation select the March 2018 month header. Expect 676 cases across all results. Check that Order priority shows only that month. Clearing should restore 3,420 rows. If Tableau rejects the XML, extract Data/Cases.csv and recreate these two bar charts. Place them on a dashboard and add a filter action on select, using Month as the selected field and showing all values on clear.

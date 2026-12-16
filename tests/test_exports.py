@@ -51,10 +51,10 @@ class ExportTest(unittest.TestCase):
         import xml.etree.ElementTree as xml
         with ZipFile(OUT/'CommerceGuard.twbx') as z:
             self.assertIsNone(z.testzip())
-            wb=xml.fromstring(z.read('CommerceGuard.twb'))
+            wb=xml.fromstring(z.read('CommerceGuard-Direct.twb'))
             from tempfile import TemporaryDirectory
             from tableauhyperapi import HyperProcess, Connection, Telemetry
-            connection = wb.find("./datasources/datasource/extract[@enabled='true']/connection[@class='hyper']")
+            connection = wb.find("./datasources/datasource/connection/named-connections/named-connection/connection[@class='hyper']")
             self.assertIsNotNone(connection)
             with TemporaryDirectory() as tmp:
                 path = z.extract(connection.get('dbname'), tmp)

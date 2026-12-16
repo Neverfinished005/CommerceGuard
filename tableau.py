@@ -38,14 +38,20 @@ def package(out):
     view = pd.DataFrame(dict(Month=queue.purchase_date.str[:7], Order=queue.order_id,
                              Result=queue.result, Priority=queue.priority,
                              Cases=1, Gap=queue.gap_brl.abs()))
-    columns = ''
+    metadata = ''
     declarations = ''
     instances = ''
     for i, key in enumerate(view):
         kind = 'string' if i < 3 else ('real' if key == 'Gap' else 'integer')
         role, typ, agg, prefix, suffix = (('dimension','nominal','None','none','nk') if i < 3
                                           else ('measure','quantitative','Sum','sum','qk'))
-        columns += f'<column datatype="{kind}" name="{key}" ordinal="{i}"/>'
+        remote_type = {'string':129, 'integer':20, 'real':5}[kind]
+        metadata += f"""<metadata-record class="column">
+          <remote-name>{key}</remote-name><remote-type>{remote_type}</remote-type>
+          <local-name>[{key}]</local-name><parent-name>[Extract]</parent-name>
+          <remote-alias>{key}</remote-alias><ordinal>{i}</ordinal>
+          <local-type>{kind}</local-type><aggregation>{'Count' if i < 3 else 'Sum'}</aggregation>
+          </metadata-record>"""
         declarations += f'<column datatype="{kind}" name="[{key}]" role="{role}" type="{typ}"/>'
         instances += f'<column-instance column="[{key}]" derivation="{agg}" name="[{prefix}:{key}:{suffix}]" pivot="key" type="{typ}"/>'
 
@@ -77,14 +83,15 @@ def package(out):
     xml = f"""<?xml version="1.0" encoding="utf-8"?>
     <workbook original-version="18.1" version="18.1" source-platform="mac" source-build="2026.3.2 (20263.26.1120.1648)">
     <preferences/><datasources><datasource caption="Review queue" inline="true" name="queue" version="18.1">
-    <connection class="textscan" directory="Data" filename="Cases.csv" header="yes" separator="," textqualifier="&quot;">
-    <relation name="Cases" table="[Cases#csv]" type="table"><columns header="yes" separator=",">{columns}</columns></relation>
-    </connection>{declarations}
-    <extract count="-1" enabled="true" units="records">
-      <connection authentication="auth-none" class="hyper" dbname="{EXTRACT}" default-settings="yes" schema="Extract" username="tableau_internal_user">
-        <relation name="Extract" table="[Extract].[Extract]" type="table"/>
-      </connection>
-    </extract></datasource></datasources>
+    <connection class="federated">
+      <named-connections>
+        <named-connection caption="Review queue" name="hyper.reviewqueue">
+          <connection authentication="auth-none" author-locale="en_US" class="hyper" dbname="{EXTRACT}" default-settings="yes" port="" sslmode="" username="tableau_internal_user"/>
+        </named-connection>
+      </named-connections>
+      <relation connection="hyper.reviewqueue" name="Extract" table="[Extract].[Extract]" type="table"/>
+      <metadata-records>{metadata}</metadata-records>
+    </connection>{declarations}</datasource></datasources>
     <actions><action caption="Inspect selected month" name="[Action1]">
     <activation auto-clear="true" type="on-select"/>
     <source dashboard="Investigation" worksheet="Monthly cases" type="sheet"/>
@@ -115,9 +122,16 @@ def package(out):
         make_extract(view, path)
         bundle = path.with_suffix('.twbx')
         with ZipFile(bundle,'w',ZIP_DEFLATED) as archive:
-            archive.writestr('CommerceGuard.twb', xml)
+            archive.writestr('CommerceGuard-Direct.twb', xml)
             archive.writestr('Data/Cases.csv', view.to_csv(index=False))
             archive.write(path, EXTRACT)
+        # Keep previously distributed entry points in sync after a local refresh.
+        for name in ('CommerceGuard-Direct.twbx', 'CommerceGuard-Hyper.twbx'):
+            alias = out/name
+            if alias.exists() or name == 'CommerceGuard-Direct.twbx':
+                copy = Path(folder)/name
+                copy.write_bytes(bundle.read_bytes())
+                copy.replace(alias)
         bundle.replace(out/'CommerceGuard.twbx')
 
 
