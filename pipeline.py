@@ -4,6 +4,7 @@ from io import BytesIO
 from decimal import Decimal
 import hashlib
 from dashboard import build
+from overview import add_overview
 from tableau import package
 from context_data import context
 import pandas as pd
@@ -86,6 +87,10 @@ def load(db):
 
 def report(db):
     OUT.mkdir(exist_ok=True)
+    query = (ROOT / 'dashboards/Orders.pq').read_text()
+    directory = str(OUT).replace('"', '""')
+    (OUT / 'Orders-local.pq').write_text(
+        query.replace('let\n', f'let\n    ReportsFolder = "{directory}",\n', 1))
     db.execute('SET LOCAL search_path TO cg')
     queries = {
         'Summary': """SELECT result, count(*) AS orders, count(*) FILTER
@@ -109,6 +114,7 @@ def report(db):
         'Orders': 'SELECT * FROM reconciliation ORDER BY purchase_date, order_id',
     }
     with pd.ExcelWriter(OUT / 'CommerceGuard.xlsx', engine='xlsxwriter') as writer:
+        writer.book.add_worksheet('Overview')
         for name, sql in queries.items():
             cur = db.execute(sql)
             frame = pd.DataFrame(cur.fetchall(), columns=[c.name for c in cur.description])
@@ -127,6 +133,10 @@ def report(db):
                 print(frame.to_string(index=False))
             frame.to_excel(writer, sheet_name=name, index=False)
             sheet = writer.sheets[name]
+            sheet.hide_gridlines(2)
+            sheet.set_row(0, 26)
+            sheet.set_zoom(85)
+            sheet.set_tab_color('#CD7629' if name == 'SimulatedRefunds' else '#316484')
             sheet.freeze_panes(1, 1)
             sheet.set_column(0, len(frame.columns)-1, 23)
             sheet.set_column(0, 0, 38)
@@ -154,6 +164,7 @@ def report(db):
         chart.set_title({'name': 'Non-exact orders by reconciliation result'})
         chart.set_legend({'none': True})
         writer.sheets['Summary'].insert_chart('A10', chart)
+        add_overview(writer, OUT)
 
 
 if __name__ == '__main__':

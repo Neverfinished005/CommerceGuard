@@ -49,3 +49,13 @@ class DesktopInputs(unittest.TestCase):
             self.assertEqual(set(group.Order),set(expected.order_id))
             self.assertEqual(group.Cases.sum(),len(expected))
             self.assertEqual(group.Priority.sum(),expected.priority.sum())
+
+    def test_overview(self):
+        book = load_workbook(OUT/'CommerceGuard.xlsx', data_only=True)
+        page = book.active
+        self.assertEqual([page[cell].value for cell in ['A6','D6','G6','J6']],
+                         [99441,96478,299,3420])
+        self.assertEqual(len(page._charts),2)
+        for address in ['A26','D26','G26','J26']:
+            self.assertIn(page[address].hyperlink.location.split('!')[0],book.sheetnames)
+        book.close()

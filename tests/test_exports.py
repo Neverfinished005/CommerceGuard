@@ -21,7 +21,11 @@ class ExportTest(unittest.TestCase):
     def test_workbook(self):
         workbook = load_workbook(OUT/'CommerceGuard.xlsx',read_only=True)
         try:
+            self.assertEqual(workbook.active.title,'Overview')
+            self.assertEqual(workbook.active['G6'].value,'=Summary!G2')
             for sheet in workbook:
+                if sheet.title == 'Overview':
+                    continue
                 self.assertEqual(sheet.max_row-1,len(pd.read_csv(OUT/(sheet.title+'.csv'))))
             rows = list(workbook['Queue'].values)[1:]
             self.assertEqual(sum(r[12] is True for r in rows),25)
@@ -49,6 +53,9 @@ class ExportTest(unittest.TestCase):
             self.assertIsNone(z.testzip())
             wb=xml.fromstring(z.read('CommerceGuard.twb'))
             sheets={s.get('name') for s in wb.findall('./worksheets/worksheet')}
-            self.assertIn(wb.find('.//action/source').get('name'),sheets)
-            self.assertIn(wb.find('.//param[@name="target"]').get('value'),sheets)
+            self.assertIn(wb.find('.//action/source').get('worksheet'),sheets)
+            self.assertEqual(wb.find('.//action/command').get('command'),'tsc:tsl-filter')
+            self.assertIn('[Month]',wb.find('.//action/link').get('expression'))
+            self.assertEqual(wb.find('.//param[@name="target"]').get('value'),
+                             wb.find('./dashboards/dashboard').get('name'))
             self.assertEqual(pd.read_csv(z.open('Data/Cases.csv')).Order.nunique(),3420)

@@ -12,6 +12,22 @@ table{border-collapse:collapse;background:white;width:100%;white-space:nowrap;fo
 td,th{padding:12px;text-align:left;border-bottom:1px solid #e2e8ec}th{position:sticky;top:0;background:#dbe9ec}tr:hover{background:#ecfaf6}
 footer{padding:16px 0}small{color:#486477}
 dialog{border:none;border-radius:14px;width:min(620px,90vw);color:#102f42;padding:28px}dialog::backdrop{background:#102f4288}dl{display:grid;grid-template-columns:1fr 2fr;gap:7px;overflow-wrap:anywhere}dd{margin:0;font-weight:bold}aside{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}aside button{flex:1;min-width:140px;font-size:13px;text-align:left}meter{width:100%;display:block}#rows tr.case{cursor:pointer}tr.case td:nth-child(2){color:#006958;text-decoration:underline}
+
+body{font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;background:#f1f5f7}
+header{padding:25px max(5%,calc(50% - 675px));background:linear-gradient(112deg,#102f42,#153f4d);font-size:14px;color:#cce3e7}
+h1{color:white;margin:6px 0;letter-spacing:-1px;font-weight:650}
+header b{font-size:12px;letter-spacing:3px}main{padding-top:8px}
+nav{border-bottom:1px solid #cad7dc;gap:0}nav button,nav button.active,nav button:hover{background:transparent;color:#4e6473;border:0;border-radius:0;border-bottom:3px solid transparent;font-weight:600;padding:13px 16px}
+nav button.active,nav button:hover{color:#006958;border-color:#008675}
+article{border:1px solid #d8e5e6;border-radius:10px;font-size:14px;color:#47636e;padding:15px 18px}
+article:first-child{background:#0b6258;color:#fff;border-color:#0b6258}strong{font-variant-numeric:tabular-nums;font-size:30px}
+article:not(:first-child) strong{color:#173c4b}div{margin-top:8px;border-radius:10px;border:1px solid #d7e2e4}
+th{text-transform:capitalize;background:#e1ecef}td{font-variant-numeric:tabular-nums}
+td.score{color:#006958;font-weight:700;background:linear-gradient(to right,#dff4ea var(--value),transparent var(--value))}
+td.cash{font-weight:600;text-align:right}td.negative{color:#ab4620}
+#bars button{font-variant-numeric:tabular-nums}#bars button:hover{border-color:#008675}
+dialog{max-height:90vh}dialog h2{margin-top:0}#reason{padding:14px;background:#e3f5ee;color:#005649;border-radius:6px}
+@media(max-width:640px){header{padding:20px 5%}nav{flex-wrap:nowrap;overflow-x:auto}nav button{padding:12px 10px;white-space:nowrap}article{min-width:42%;padding:10px}strong{font-size:23px}input,select{width:100%;margin-bottom:5px}#bars{gap:5px}#bars button{padding:8px}td,th{padding:9px}dialog{padding:14px}dl{font-size:13px}}
 </style>
 <header><b>COMMERCEGUARD</b><h1>Operations review</h1>Historical analysis · Olist Brazil and UCI Online Retail</header>
 <main><nav id="tabs"></nav><p id="note"></p>
@@ -35,6 +51,13 @@ function openTab(name){
  for(const b of el('tabs').children)b.className=b.dataset.key===tab?'active':''
  render()
 }
+function showValue(key,value){
+ if(value==null)return '—'
+ if(key.endsWith('_brl')||key.endsWith('_gbp'))return value.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})
+ if(key==='late_pct')return value.toFixed(2)+'%'
+ if(typeof value==='boolean')return value?'Yes':'No'
+ return value
+}
 function inspect(r){
  const signals=[]
  if(r.paid_brl==null||r.expected_brl==null)signals.push('60 missing evidence')
@@ -46,7 +69,7 @@ function inspect(r){
  const dl=document.querySelector('dl');dl.replaceChildren()
  for(const [k,v] of Object.entries(r)){
  const dt=document.createElement('dt'),dd=document.createElement('dd')
- dt.textContent=k.replaceAll('_',' ');dd.textContent=v??'Unknown';dl.append(dt,dd)}
+ dt.textContent=k.replaceAll('_',' ');dd.textContent=showValue(k,v);dl.append(dt,dd)}
  el('detail').showModal()
 }
 function render(){
@@ -64,16 +87,21 @@ function render(){
  }
  const list=data[tab].filter(r=>Object.values(r).join(' ').toLowerCase().includes(q)&&
  [true,Math.abs(r.gap_brl)>.01,r.result==='Missing payment',r.extreme_gap,r.repeated_payment,r.delay_days>7][i])
- if(sortKey)list.sort((a,b)=>dir*((a[sortKey]>b[sortKey])-(a[sortKey]<b[sortKey])))
+ if(sortKey)list.sort((a,b)=>a[sortKey]==null?Number(b[sortKey]!=null):b[sortKey]==null?-1:dir*((a[sortKey]>b[sortKey])-(a[sortKey]<b[sortKey])))
  const sum=k=>list.reduce((s,r)=>s+(+r[k]||0),0)
  const stats={Queue:{'Review cases':list.length,'Gaps over R$0.01':list.filter(r=>Math.abs(r.gap_brl)>.01).length,'Extreme gaps':sum('extreme_gap'),'Over a week late':list.filter(r=>r.delay_days>7).length},
  Sellers:{Sellers:list.length,'Seller-order pairs':sum('delivered_orders')},Delivery:{Delivered:sum('orders'),Late:sum('late'),'Missing dates':sum('orders')-sum('dated'),'Month crossings':sum('different_month')},
  Cancellations:{'Cancellation lines':sum('cancellation_lines'),'Cancelled GBP':sum('cancelled_gbp')},SimulatedRefunds:{'Simulated cases':list.length,'Simulated exceptions':list.filter(r=>r.balance!==0).length}}[tab]
  el('stats').innerHTML=Object.entries(stats).map(([k,v])=>'<article>'+k+'<strong>'+v.toLocaleString('en-US',{maximumFractionDigits:2})+'</strong></article>').join('')
- const keys=Object.keys(data[tab][0]);el('head').replaceChildren();const h=el('head').insertRow()
- for(const k of keys){const c=document.createElement('th');c.textContent=k.replaceAll('_',' ')+(k===sortKey?(dir===1?' ↑':' ↓'):'');c.onclick=()=>{dir=k===sortKey?-dir:1;sortKey=k;start=0;render()};h.append(c)}
+ const keys=tab==='Queue'?['position','order_id','priority','gap_brl','result','delay_days','purchase_date','methods','customer_state']:Object.keys(data[tab][0]);el('head').replaceChildren();const h=el('head').insertRow()
+ for(const k of keys){const c=document.createElement('th');c.textContent=({position:'#',order_id:'Order',gap_brl:'Gap (BRL)',customer_state:'State',methods:'Payment',delay_days:'Delay (days)',purchase_date:'Purchased'}[k]||k.replaceAll('_',' '))+(k===sortKey?(dir===1?' ↑':' ↓'):'');c.onclick=()=>{dir=k===sortKey?-dir:1;sortKey=k;start=0;render()};h.append(c)}
  el('rows').replaceChildren()
- for(const r of list.slice(start,start+40)){const row=el('rows').insertRow();if(tab==='Queue'){row.className='case';row.tabIndex=0;row.onclick=()=>inspect(r);row.onkeydown=e=>{if(e.key==='Enter')inspect(r)}}for(const k of keys)row.insertCell().textContent=r[k]??'—'}
+ for(const r of list.slice(start,start+40)){const row=el('rows').insertRow();if(tab==='Queue'){row.className='case';row.tabIndex=0;row.onclick=()=>inspect(r);row.onkeydown=e=>{if(e.key==='Enter')inspect(r)}}for(const k of keys){
+ const cell=row.insertCell();cell.textContent=showValue(k,r[k])
+ if(k==='order_id'){cell.title=r[k];cell.textContent=r[k].slice(0,10)+'…'}
+ if(k==='priority'){cell.className='score';cell.style.setProperty('--value',Math.min(100,r[k])+'%')}
+ if(k==='gap_brl'){cell.className=r[k]<0?'cash negative':'cash'}
+}}
  el('page').textContent=list.length?(start+1)+'–'+Math.min(start+40,list.length)+' of '+list.length:'No matches'
  el('prev').disabled=!start;el('next').disabled=start+40>=list.length
 }

@@ -54,13 +54,13 @@ flowchart LR
 
 [Olist Brazilian E-Commerce](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) provides orders, items, payments and customers. Sum price plus freight and payment amounts separately before joining to orders. Compare paid minus expected in BRL. Null means missing evidence. Only absolute differences above one cent enter the discrepancy queue. A difference alone cannot establish loss or fraud.
 
-Start with reports/CommerceGuard.xlsx. Filter Exceptions to delivered orders and review Below expected first. Orders.csv includes all orders. Negative delay means early delivery. Customer order counts span all statuses and the entire sample. Seller rankings include sellers with at least 50 dated deliveries. Multiple sellers can share an order, so delay and payment flags are contextual signals, not proof of seller responsibility.
+Start with the Overview tab in reports/CommerceGuard.xlsx. Follow the review, delivery, ratings and audit links to inspect evidence. Filter Exceptions to delivered orders and review Below expected first. Orders.csv includes all orders. Negative delay means early delivery. Customer order counts span all statuses and the entire sample. Seller rankings include sellers with at least 50 dated deliveries. Multiple sellers can share an order, so delay and payment flags are contextual signals, not proof of seller responsibility.
 
 [UCI Online Retail by Daqing Chen](https://doi.org/10.24432/C5BW33) is independent. Count negative-quantity, positive-price lines on C-prefixed invoices. Preserve repeated lines because the source lacks a reliable line key. Totals may include adjustments. Monthly country counts use distinct invoices within each group. Never join these rows to Olist or add GBP to BRL.
 
 ## Dashboard handoff
 
-In Excel Power Query create a text parameter named ReportsFolder, then paste dashboards/Orders.pq into a blank query's Advanced Editor. For Tableau, import Orders.csv and plot monthly order counts by result with a status filter. Use Sellers.csv and Cancellations.csv as separate sources. Keep row-level exports private pending publication review.
+The pipeline also writes reports/Orders-local.pq with the local path set. Keep this file private. To use the portable script in Excel Power Query create a text parameter named ReportsFolder, then paste dashboards/Orders.pq into a blank query's Advanced Editor. For Tableau, import Orders.csv and plot monthly order counts by result with a status filter. Use Sellers.csv and Cancellations.csv as separate sources. Keep row-level exports private pending publication review.
 
 ## Investigating the results
 

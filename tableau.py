@@ -34,21 +34,26 @@ def package(out):
     <connection class="textscan" directory="Data" filename="Cases.csv" header="yes" separator="," textqualifier="&quot;">
     <relation name="Cases" table="[Cases#csv]" type="table"><columns header="yes" separator=",">{columns}</columns></relation>
     </connection>{declarations}</datasource></datasources>
-    <worksheets>{sheet('Monthly cases','[queue].[none:Month:nk]','Cases','Bar')}
-    {sheet('Order priority','([queue].[none:Month:nk] / [queue].[none:Order:nk])','Priority','Bar')}</worksheets>
-    <dashboards><dashboard name="Investigation"><style/><size maxheight="820" maxwidth="1280" minheight="820" minwidth="1280"/>
-    <zones><zone h="100000" id="1" type-v2="layout-basic" w="100000" x="0" y="0">
-    <zone h="100000" id="2" name="Monthly cases" w="42000" x="0" y="0"/>
-    <zone h="100000" id="3" name="Order priority" w="58000" x="42000" y="0"/>
-    </zone></zones></dashboard></dashboards>
     <actions><action caption="Inspect selected month" name="[Action1]">
     <activation auto-clear="true" type="on-select"/>
-    <source dashboard="Investigation" name="Monthly cases" type="sheet"/>
-    <command command="tsc:filter"><param name="target" value="Order priority"/>
-    <param name="field" value="[queue].[none:Month:nk]"/>
+    <source dashboard="Investigation" worksheet="Monthly cases" type="sheet"/>
+    <link caption="Inspect selected month" delimiter="," escape="\\" expression="tsl:Investigation?%5Bqueue%5D.%5BMonth%5D~s0=&lt;[Month]~na&gt;" include-null="true" multi-select="true" url-escape="true"/>
+    <command command="tsc:tsl-filter"><param name="exclude" value="Monthly cases"/>
+    <param name="target" value="Investigation"/>
     </command></action></actions>
-    <windows><window class="worksheet" name="Monthly cases"/><window class="worksheet" name="Order priority"/>
-    <window class="dashboard" name="Investigation"/></windows></workbook>"""
+    <worksheets>{sheet('Monthly cases','[queue].[none:Month:nk]','Cases','Bar')}
+    {sheet('Order priority','([queue].[none:Month:nk] / [queue].[none:Order:nk])','Priority','Bar')}</worksheets>
+    <dashboards><dashboard name="Investigation"><layout-options><title><formatted-text><run bold="true" fontsize="18" fontcolor="#102f42">CommerceGuard  /  Select a month to review order priorities</run></formatted-text></title></layout-options><style/><size maxheight="820" maxwidth="1280" minheight="820" minwidth="1280"/>
+    <zones><zone h="100000" id="1" type-v2="layout-basic" w="100000" x="0" y="0">
+    <zone h="6500" id="4" type-v2="title" w="100000" x="0" y="0"/>
+    <zone h="93500" id="2" name="Monthly cases" w="42000" x="0" y="6500"/>
+    <zone h="93500" id="3" name="Order priority" w="58000" x="42000" y="6500"/>
+    </zone></zones></dashboard></dashboards>
+    <windows><window class="dashboard" maximized="true" name="Investigation">
+    <viewpoints><viewpoint name="Monthly cases"><zoom type="entire-view"/></viewpoint>
+    <viewpoint name="Order priority"><zoom type="fit-width"/></viewpoint></viewpoints>
+    <active id="2"/></window><window class="worksheet" name="Monthly cases"/>
+    <window class="worksheet" name="Order priority"/></windows></workbook>"""
     ET.fromstring(xml)
     with ZipFile(out/'CommerceGuard.twbx','w',ZIP_DEFLATED) as archive:
         archive.writestr('CommerceGuard.twb', xml)
