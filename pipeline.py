@@ -6,6 +6,8 @@ import hashlib
 from dashboard import build
 from overview import add_overview
 from tableau import package
+from executive import executive
+from presentation_tableau import compact
 from context_data import context
 import pandas as pd
 import psycopg
@@ -173,3 +175,5 @@ if __name__ == '__main__':
         report(db)
     build(OUT)
     package(OUT)
+    compact(OUT)
+    executive(OUT)

@@ -93,3 +93,11 @@ The Capacity sheet measures historical queue coverage. The first 100 cases inclu
 To recreate the captioned video and slide deck for the pinned sources, install the optional packages with `.venv/bin/pip install -r requirements-media.txt`. Run `.venv/bin/python presentation/demo.py` with Chrome installed and `.venv/bin/python presentation/deck.py`. Captions and slides refer to this exact snapshot. Regenerate and review them if inputs change.
 
 Open reports/CommerceGuard-Direct.twbx. It connects directly to the packaged Hyper database. The companion CSV is for audit comparisons only. CommerceGuard.twbx contains the same workbook. It reads the Hyper table back and compares every row before replacing the workbook. Run the pipeline locally after input changes. Opening this file does not require publishing it. Keep the workbook private because it includes order-level data. See the desktop checklist for filter and Power Query verification. No desktop refresh is embedded in the workbook. The HTML dashboard operates independently.
+
+## Executive Tableau dashboard
+
+Open `reports/CommerceGuard-Executive.twbx` locally. The pipeline rebuilds the executive, compact and direct workbooks. To refresh just the executive version from the current exports, run `.venv/bin/python executive.py`.
+
+The four KPI cards show the full snapshot. Select a purchase month to inspect priority bands, absolute payment differences and ranked orders. Clear the selection to return to all 3,420 cases. The seller panel uses an independent Hyper table and stays on the full period. It ranks the six highest late delivery percentages among sellers with at least 50 dated deliveries. Parentheses show the number of qualifying deliveries. Seller IDs are abbreviated. Orders shared across sellers can contribute to multiple rates.
+
+Priority bands are descriptive review rules. High starts at 60 points, medium spans 35–59 and standard covers lower scores. These are analyst-selected thresholds. They do not estimate fraud probabilities. The financial chart sums absolute differences over R$0.01. A missing payment contributes no amount because its value is unknown. The order label gives global rank, abbreviated ID and signed difference in BRL. A dash indicates no gap over tolerance. Use the local web dashboard to search the ID prefix and inspect the evidence.
