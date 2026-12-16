@@ -1,0 +1,33 @@
+"""Exercise the workbook generator without access to real order data."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+
+from tableau import package
+
+
+class TableauTest(unittest.TestCase):
+    def test_desktop_window_contract(self):
+        with TemporaryDirectory() as folder:
+            out = Path(folder)
+            (out/'Queue.csv').write_text(
+                'purchase_date,order_id,result,priority,gap_brl\n'
+                '2018-03-01,test1,Above expected,35,1.25\n')
+            package(out)
+            with ZipFile(out/'CommerceGuard.twbx') as archive:
+                root = ET.fromstring(archive.read('CommerceGuard.twb'))
+
+        self.assertRegex(root.get('source-build',''), r'^\d+\.\d+\.\d+ \([\d.]+\)$')
+        names = {sheet.get('name') for sheet in root.findall('worksheets/worksheet')}
+        windows = root.findall("windows/window[@class='worksheet']")
+        self.assertEqual({win.get('name') for win in windows}, names)
+        for win in windows:
+            self.assertEqual(win[0].tag,'cards')
+            cards = {c.get('type') for c in win.findall('cards/edge/strip/card')}
+            self.assertTrue({'columns','rows','marks'}.issubset(cards))
+        dashboard = root.find("windows/window[@class='dashboard']")
+        self.assertEqual([e.tag for e in dashboard], ['viewpoints','active','device-preview'])
+        self.assertEqual({v.get('name') for v in dashboard.findall('viewpoints/viewpoint')}, names)
+        self.assertIsNotNone(dashboard.find('device-preview/device'))

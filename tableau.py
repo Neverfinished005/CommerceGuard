@@ -28,8 +28,25 @@ def package(out):
         <mark class="{mark}"/><encodings><color column="[queue].[none:Result:nk]"/></encodings>
         </pane></panes><rows>{rows}</rows><cols>[queue].[sum:{measure}:qk]</cols></table></worksheet>"""
 
+    def worksheet_window(name):
+        return f"""<window class="worksheet" name="{name}">
+        <cards>
+          <edge name="left"><strip size="180">
+            <card type="pages"/><card type="filters"/><card type="marks"/>
+          </strip></edge>
+          <edge name="top">
+            <strip size="2147483647"><card type="columns"/></strip>
+            <strip size="2147483647"><card type="rows"/></strip>
+            <strip size="2147483647"><card type="title"/></strip>
+          </edge>
+          <edge name="right"><strip size="180">
+            <card pane-specification-id="0" param="[queue].[none:Result:nk]" type="color"/>
+          </strip></edge>
+        </cards></window>"""
+
+    # Target the installed Tableau Public 2026.3.2 build and its 18.1 workbook format.
     xml = f"""<?xml version="1.0" encoding="utf-8"?>
-    <workbook original-version="18.1" version="18.1" source-platform="mac">
+    <workbook original-version="18.1" version="18.1" source-platform="mac" source-build="2026.3.2 (20263.26.1120.1648)">
     <preferences/><datasources><datasource caption="Review queue" inline="true" name="queue" version="18.1">
     <connection class="textscan" directory="Data" filename="Cases.csv" header="yes" separator="," textqualifier="&quot;">
     <relation name="Cases" table="[Cases#csv]" type="table"><columns header="yes" separator=",">{columns}</columns></relation>
@@ -52,8 +69,12 @@ def package(out):
     <windows><window class="dashboard" maximized="true" name="Investigation">
     <viewpoints><viewpoint name="Monthly cases"><zoom type="entire-view"/></viewpoint>
     <viewpoint name="Order priority"><zoom type="fit-width"/></viewpoint></viewpoints>
-    <active id="2"/></window><window class="worksheet" name="Monthly cases"/>
-    <window class="worksheet" name="Order priority"/></windows></workbook>"""
+    <active id="2"/>
+    <device-preview><device is-portrait="true" name="Generic Phone" type="Phone"/></device-preview>
+    </window>
+    {worksheet_window('Monthly cases')}
+    {worksheet_window('Order priority')}
+    </windows></workbook>"""
     ET.fromstring(xml)
     with ZipFile(out/'CommerceGuard.twbx','w',ZIP_DEFLATED) as archive:
         archive.writestr('CommerceGuard.twb', xml)

@@ -25,3 +25,4 @@ jobs:
       - run: |
           echo POSTGRES_PASSWORD=fixture_only > .env
           python -m unittest discover -s tests -p test_model.py -v
+          python -m unittest discover -s tests -p test_tableau.py -v
