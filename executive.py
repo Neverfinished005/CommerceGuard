@@ -143,12 +143,10 @@ def workbook(root,queue):
             attr='[queue].[none:Result:nk]'
             add(enc,'color',column=attr)
         if name in ('Risk bands', 'Payment gaps', 'Seller delays'):
-            # The marks carry the values. Reclaim the axis and field captions for rows.
+            # The marks carry the values. Keep the row names and suppress only the numeric axis.
             style=table.find('style')
             add(add(style,'style-rule',element='axis'),'format',
                 {'attr':'display','class':'0','field':field,'scope':'cols','value':'false'})
-            add(add(style,'style-rule',element='label'),'format',attr='display',
-                field=f'[{db}].[none:{dimension}:nk]',value='false')
         add(enc,'text',column=field)
         rule=add(add(pane,'style'),'style-rule',element='mark')
         for attr,val in [('mark-labels-show','true'),('mark-labels-cull','false' if dimension=='Result' else 'true')]:

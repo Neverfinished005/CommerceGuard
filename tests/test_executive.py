@@ -53,3 +53,4 @@ class ExecutiveTest(unittest.TestCase):
             axis=sheet.find("table/style/style-rule[@element='axis']/format")
             self.assertEqual(axis.get('field'),sheet.findtext('table/cols'))
             self.assertEqual(axis.get('value'),'false')
+            self.assertIsNone(sheet.find("table/style/style-rule[@element='label']/format[@value='false']"))

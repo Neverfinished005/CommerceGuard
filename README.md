@@ -1,10 +1,21 @@
 # CommerceGuard
 
-**E-commerce payment reconciliation and delivery analytics** · Python · pandas · PostgreSQL · Excel · Docker
+**E-commerce payment reconciliation and delivery analytics** · Python · pandas · PostgreSQL · Tableau · Excel · Docker
 
 A finance team can inspect 100 orders. Which cases should it open first? CommerceGuard ranks payment and delivery exceptions across 99,441 Brazilian orders. The first 100 cases contain 99 discrepancies worth R$2,474.24 in absolute differences and one missing payment.
 
+![Tableau executive dashboard showing 3,420 review cases and priority distribution](presentation/tableau.png)
+
+*Tableau Public desktop preview with order and seller identifiers removed. Select a month in the local workbook to inspect the review queue.*
+
+<details>
+<summary>Excel overview and review capacity</summary>
+
+![Excel financial reconciliation and delivery overview](presentation/excel.png)
+
 ![Reviewing 100 cases covers 76.6% of absolute payment discrepancies](presentation/coverage.svg)
+
+</details>
 
 [Download the seven-slide briefing](presentation/CommerceGuard.pptx) · [Review the SQL model](sql/model.sql) · [See the scoring rules](sql/investigate.sql) · [Explore the tests](tests/)
 
