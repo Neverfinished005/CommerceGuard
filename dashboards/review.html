@@ -1,0 +1,83 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CommerceGuard | Operations review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#152e42;font:15px system-ui}
+header{background:#102f42;color:white;padding:30px 5%}b{color:#6de4cc;letter-spacing:2px}h1{font-size:clamp(24px,4vw,42px);margin:12px 0}
+main{max-width:1500px;padding:20px 5%;margin:auto}nav,section{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 20px}
+button,input,select{font:inherit;padding:10px 14px;border:1px solid #c7d4d9;border-radius:6px;background:white;color:inherit;max-width:100%}
+button,th{cursor:pointer}button.active,button:hover{background:#006958;color:white}
+article{flex:1;min-width:154px;background:white;border-top:4px solid #128273;padding:18px;border-radius:6px}
+strong{display:block;font-size:26px;margin:6px 0}p{line-height:1.55}div{overflow:auto;max-height:56vh}
+table{border-collapse:collapse;background:white;width:100%;white-space:nowrap;font-size:14px}
+td,th{padding:12px;text-align:left;border-bottom:1px solid #e2e8ec}th{position:sticky;top:0;background:#dbe9ec}tr:hover{background:#ecfaf6}
+footer{padding:16px 0}small{color:#486477}
+dialog{border:none;border-radius:14px;width:min(620px,90vw);color:#102f42;padding:28px}dialog::backdrop{background:#102f4288}dl{display:grid;grid-template-columns:1fr 2fr;gap:7px;overflow-wrap:anywhere}dd{margin:0;font-weight:bold}aside{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px}aside button{flex:1;min-width:140px;font-size:13px;text-align:left}meter{width:100%;display:block}#rows tr.case{cursor:pointer}tr.case td:nth-child(2){color:#006958;text-decoration:underline}
+</style>
+<header><b>COMMERCEGUARD</b><h1>Operations review</h1>Historical analysis · Olist Brazil and UCI Online Retail</header>
+<main><nav id="tabs"></nav><p id="note"></p>
+<input id="search" type="search" placeholder="Search all fields" aria-label="Search all fields">
+<select id="signal" aria-label="Investigation type"><option>All signals</option><option>Payment gap</option><option>Missing payment</option><option>Extreme gap</option><option>Repeated payment</option><option>Over a week late</option></select>
+<section id="stats"></section><aside id="bars"></aside>
+<dialog id="detail"><form method="dialog"><button style="float:right">Close</button></form><h2>Order evidence</h2><p id="reason"></p><dl></dl></dialog><small>Click a column header to sort. Indicators can overlap.</small>
+<div><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+<footer><button id="prev">Previous</button> <span id="page"></span> <button id="next">Next</button></footer></main>
+<script>
+const data=/*DATA*/, el=id=>document.getElementById(id)
+const tips={Queue:'Select an order to inspect its score. Delivered orders only. Higher scores receive earlier review. Check payment receipts and instalment terms before escalating a gap. All amounts in BRL.',
+Sellers:'Sellers with at least 50 dated deliveries. A shared order can affect multiple sellers. Investigate carrier performance before assigning responsibility.',
+Delivery:'Purchase month cohorts. Compare deliveries with known dates. A positive delay means the order arrived after its promised date.',
+Cancellations:'UCI Online Retail only · GBP. Cancellation invoices may include adjustments. Physical returns remain unverified.',
+SimulatedRefunds:'SIMULATION ONLY · Five fictional BRL refund cases for testing. Excluded from all observed metrics.'}
+let tab,sortKey,dir,start
+function openTab(name){
+ tab=name; sortKey=null;dir=1;start=0;el('search').value='';el('signal').selectedIndex=0
+ el('signal').hidden=name!=='Queue';el('note').textContent=tips[name]
+ for(const b of el('tabs').children)b.className=b.dataset.key===tab?'active':''
+ render()
+}
+function inspect(r){
+ const signals=[]
+ if(r.paid_brl==null||r.expected_brl==null)signals.push('60 missing evidence')
+ else if(Math.abs(r.gap_brl)>.01)signals.push('35 payment gap')
+ if(r.extreme_gap)signals.push('25 extreme amount')
+ if(r.repeated_payment)signals.push('15 repeated payment pattern')
+ if(r.delay_days>7)signals.push('10 delivery delay')
+ el('reason').textContent=signals.join(' + ')+' = '+r.priority+' review points'
+ const dl=document.querySelector('dl');dl.replaceChildren()
+ for(const [k,v] of Object.entries(r)){
+ const dt=document.createElement('dt'),dd=document.createElement('dd')
+ dt.textContent=k.replaceAll('_',' ');dd.textContent=v??'Unknown';dl.append(dt,dd)}
+ el('detail').showModal()
+}
+function render(){
+ const q=el('search').value.toLowerCase(),i=el('signal').selectedIndex
+ el('bars').replaceChildren()
+ if(tab==='Queue'){
+
+ const rules=[r=>Math.abs(r.gap_brl)>.01,r=>r.result==='Missing payment',r=>r.extreme_gap,r=>r.repeated_payment,r=>r.delay_days>7]
+ rules.forEach((rule,j)=>{
+ const n=data.Queue.filter(rule).length
+ const b=document.createElement('button');b.textContent=el('signal').options[j+1].text+' · '+n
+ const meter=document.createElement('meter');meter.max=data.Queue.length;meter.value=n;b.append(meter)
+ b.onclick=()=>{el('signal').selectedIndex=j+1;el('search').value='';start=0;render()}
+ if(i===j+1)b.className='active';el('bars').append(b)})
+ }
+ const list=data[tab].filter(r=>Object.values(r).join(' ').toLowerCase().includes(q)&&
+ [true,Math.abs(r.gap_brl)>.01,r.result==='Missing payment',r.extreme_gap,r.repeated_payment,r.delay_days>7][i])
+ if(sortKey)list.sort((a,b)=>dir*((a[sortKey]>b[sortKey])-(a[sortKey]<b[sortKey])))
+ const sum=k=>list.reduce((s,r)=>s+(+r[k]||0),0)
+ const stats={Queue:{'Review cases':list.length,'Gaps over R$0.01':list.filter(r=>Math.abs(r.gap_brl)>.01).length,'Extreme gaps':sum('extreme_gap'),'Over a week late':list.filter(r=>r.delay_days>7).length},
+ Sellers:{Sellers:list.length,'Seller-order pairs':sum('delivered_orders')},Delivery:{Delivered:sum('orders'),Late:sum('late'),'Missing dates':sum('orders')-sum('dated'),'Month crossings':sum('different_month')},
+ Cancellations:{'Cancellation lines':sum('cancellation_lines'),'Cancelled GBP':sum('cancelled_gbp')},SimulatedRefunds:{'Simulated cases':list.length,'Simulated exceptions':list.filter(r=>r.balance!==0).length}}[tab]
+ el('stats').innerHTML=Object.entries(stats).map(([k,v])=>'<article>'+k+'<strong>'+v.toLocaleString('en-US',{maximumFractionDigits:2})+'</strong></article>').join('')
+ const keys=Object.keys(data[tab][0]);el('head').replaceChildren();const h=el('head').insertRow()
+ for(const k of keys){const c=document.createElement('th');c.textContent=k.replaceAll('_',' ')+(k===sortKey?(dir===1?' ↑':' ↓'):'');c.onclick=()=>{dir=k===sortKey?-dir:1;sortKey=k;start=0;render()};h.append(c)}
+ el('rows').replaceChildren()
+ for(const r of list.slice(start,start+40)){const row=el('rows').insertRow();if(tab==='Queue'){row.className='case';row.tabIndex=0;row.onclick=()=>inspect(r);row.onkeydown=e=>{if(e.key==='Enter')inspect(r)}}for(const k of keys)row.insertCell().textContent=r[k]??'—'}
+ el('page').textContent=list.length?(start+1)+'–'+Math.min(start+40,list.length)+' of '+list.length:'No matches'
+ el('prev').disabled=!start;el('next').disabled=start+40>=list.length
+}
+for(const k of Object.keys(data)){const b=document.createElement('button');b.textContent=k==='SimulatedRefunds'?'Simulated refunds':k;b.dataset.key=k;b.onclick=()=>openTab(k);el('tabs').append(b)}
+el('search').oninput=el('signal').onchange=()=>{start=0;render()}
+el('prev').onclick=()=>{start-=40;render()};el('next').onclick=()=>{start+=40;render()};openTab('Queue')
+</script></html>

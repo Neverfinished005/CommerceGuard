@@ -1,0 +1,60 @@
+"""Generate a portable Tableau workbook with an embedded CSV snapshot."""
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile, ZIP_DEFLATED
+import pandas as pd
+
+
+def package(out):
+    queue = pd.read_csv(out/'Queue.csv')
+    view = pd.DataFrame(dict(Month=queue.purchase_date.str[:7], Order=queue.order_id,
+                             Result=queue.result, Priority=queue.priority,
+                             Cases=1, Gap=queue.gap_brl.abs()))
+    columns = ''
+    declarations = ''
+    instances = ''
+    for i, key in enumerate(view):
+        kind = 'string' if i < 3 else ('real' if key == 'Gap' else 'integer')
+        role, typ, agg, prefix, suffix = (('dimension','nominal','None','none','nk') if i < 3
+                                          else ('measure','quantitative','Sum','sum','qk'))
+        columns += f'<column datatype="{kind}" name="{key}" ordinal="{i}"/>'
+        declarations += f'<column datatype="{kind}" name="[{key}]" role="{role}" type="{typ}"/>'
+        instances += f'<column-instance column="[{key}]" derivation="{agg}" name="[{prefix}:{key}:{suffix}]" pivot="key" type="{typ}"/>'
+
+    def sheet(name, rows, measure, mark):
+        return f"""<worksheet name="{name}"><table><view>
+        <datasources><datasource caption="Review queue" name="queue"/></datasources>
+        <datasource-dependencies datasource="queue">{declarations}{instances}</datasource-dependencies>
+        <aggregation value="true"/></view><style/><panes><pane><view><breakdown value="auto"/></view>
+        <mark class="{mark}"/><encodings><color column="[queue].[none:Result:nk]"/></encodings>
+        </pane></panes><rows>{rows}</rows><cols>[queue].[sum:{measure}:qk]</cols></table></worksheet>"""
+
+    xml = f"""<?xml version="1.0" encoding="utf-8"?>
+    <workbook original-version="18.1" version="18.1" source-platform="mac">
+    <preferences/><datasources><datasource caption="Review queue" inline="true" name="queue" version="18.1">
+    <connection class="textscan" directory="Data" filename="Cases.csv" header="yes" separator="," textqualifier="&quot;">
+    <relation name="Cases" table="[Cases#csv]" type="table"><columns header="yes" separator=",">{columns}</columns></relation>
+    </connection>{declarations}</datasource></datasources>
+    <worksheets>{sheet('Monthly cases','[queue].[none:Month:nk]','Cases','Bar')}
+    {sheet('Order priority','([queue].[none:Month:nk] / [queue].[none:Order:nk])','Priority','Bar')}</worksheets>
+    <dashboards><dashboard name="Investigation"><style/><size maxheight="820" maxwidth="1280" minheight="820" minwidth="1280"/>
+    <zones><zone h="100000" id="1" type-v2="layout-basic" w="100000" x="0" y="0">
+    <zone h="100000" id="2" name="Monthly cases" w="42000" x="0" y="0"/>
+    <zone h="100000" id="3" name="Order priority" w="58000" x="42000" y="0"/>
+    </zone></zones></dashboard></dashboards>
+    <actions><action caption="Inspect selected month" name="[Action1]">
+    <activation auto-clear="true" type="on-select"/>
+    <source dashboard="Investigation" name="Monthly cases" type="sheet"/>
+    <command command="tsc:filter"><param name="target" value="Order priority"/>
+    <param name="field" value="[queue].[none:Month:nk]"/>
+    </command></action></actions>
+    <windows><window class="worksheet" name="Monthly cases"/><window class="worksheet" name="Order priority"/>
+    <window class="dashboard" name="Investigation"/></windows></workbook>"""
+    ET.fromstring(xml)
+    with ZipFile(out/'CommerceGuard.twbx','w',ZIP_DEFLATED) as archive:
+        archive.writestr('CommerceGuard.twb', xml)
+        archive.writestr('Data/Cases.csv', view.to_csv(index=False))
+
+
+if __name__ == '__main__':
+    from pathlib import Path
+    package(Path(__file__).resolve().parent/'reports')
