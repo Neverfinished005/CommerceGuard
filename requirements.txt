@@ -10,3 +10,4 @@ six==1.17.0
 typing_extensions==4.16.0
 tzdata==2026.6
 XlsxWriter==3.2.3
+tableauhyperapi==0.0.27579

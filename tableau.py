@@ -1,7 +1,36 @@
-"""Generate a portable Tableau workbook with an embedded CSV snapshot."""
+"""Generate a portable Tableau workbook with an active Hyper extract."""
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile, ZIP_DEFLATED
+from tempfile import TemporaryDirectory
+from pathlib import Path
 import pandas as pd
+from tableauhyperapi import (Connection, CreateMode, HyperProcess, Inserter,
+                             SqlType, TableDefinition, TableName, Telemetry)
+
+EXTRACT = 'Data/Extracts/ReviewQueue.hyper'
+
+
+def make_extract(view, path):
+    types = [SqlType.text()] * 3 + [SqlType.big_int(), SqlType.big_int(), SqlType.double()]
+    table = TableDefinition(TableName('Extract', 'Extract'), [
+        TableDefinition.Column(name, kind) for name, kind in zip(view.columns, types)
+    ])
+    rows = [(month, order, result, int(priority), int(cases),
+             None if pd.isna(gap) else float(gap))
+            for month, order, result, priority, cases, gap in view.itertuples(index=False, name=None)]
+    with HyperProcess(Telemetry.DO_NOT_SEND_USAGE_DATA_TO_TABLEAU,
+                      parameters={'log_config': ''}) as server:
+        with Connection(server.endpoint, str(path), CreateMode.CREATE) as db:
+            db.catalog.create_schema('Extract')
+            db.catalog.create_table(table)
+            with Inserter(db, table) as insert:
+                insert.add_rows(rows)
+                insert.execute()
+        with Connection(server.endpoint, str(path)) as db:
+            saved = db.execute_list_query('SELECT * FROM "Extract"."Extract"')
+            if sorted(map(tuple, saved)) != sorted(rows):
+                raise ValueError('Hyper readback differs from review queue')
+
 
 
 def package(out):
@@ -50,7 +79,12 @@ def package(out):
     <preferences/><datasources><datasource caption="Review queue" inline="true" name="queue" version="18.1">
     <connection class="textscan" directory="Data" filename="Cases.csv" header="yes" separator="," textqualifier="&quot;">
     <relation name="Cases" table="[Cases#csv]" type="table"><columns header="yes" separator=",">{columns}</columns></relation>
-    </connection>{declarations}</datasource></datasources>
+    </connection>{declarations}
+    <extract count="-1" enabled="true" units="records">
+      <connection authentication="auth-none" class="hyper" dbname="{EXTRACT}" default-settings="yes" schema="Extract" username="tableau_internal_user">
+        <relation name="Extract" table="[Extract].[Extract]" type="table"/>
+      </connection>
+    </extract></datasource></datasources>
     <actions><action caption="Inspect selected month" name="[Action1]">
     <activation auto-clear="true" type="on-select"/>
     <source dashboard="Investigation" worksheet="Monthly cases" type="sheet"/>
@@ -76,9 +110,15 @@ def package(out):
     {worksheet_window('Order priority')}
     </windows></workbook>"""
     ET.fromstring(xml)
-    with ZipFile(out/'CommerceGuard.twbx','w',ZIP_DEFLATED) as archive:
-        archive.writestr('CommerceGuard.twb', xml)
-        archive.writestr('Data/Cases.csv', view.to_csv(index=False))
+    with TemporaryDirectory(dir=out) as folder:
+        path = Path(folder)/'ReviewQueue.hyper'
+        make_extract(view, path)
+        bundle = path.with_suffix('.twbx')
+        with ZipFile(bundle,'w',ZIP_DEFLATED) as archive:
+            archive.writestr('CommerceGuard.twb', xml)
+            archive.writestr('Data/Cases.csv', view.to_csv(index=False))
+            archive.write(path, EXTRACT)
+        bundle.replace(out/'CommerceGuard.twbx')
 
 
 if __name__ == '__main__':

@@ -92,4 +92,4 @@ The Capacity sheet measures historical queue coverage. The first 100 cases inclu
 
 To recreate the captioned video and slide deck for the pinned sources, install the optional packages with `.venv/bin/pip install -r requirements-media.txt`. Run `.venv/bin/python presentation/demo.py` with Chrome installed and `.venv/bin/python presentation/deck.py`. Captions and slides refer to this exact snapshot. Regenerate and review them if inputs change.
 
-The Tableau package and separate Power Query script need native desktop testing. No desktop refresh is embedded in the workbook. The HTML dashboard operates independently.
+The Tableau generator embeds an active Hyper extract in reports/CommerceGuard.twbx and keeps the CSV snapshot for refresh. It reads the Hyper table back and compares every row before replacing the workbook. Run the pipeline locally after input changes. Opening this file does not require publishing it. Keep the workbook private because it includes order-level data. See the desktop checklist for filter and Power Query verification. No desktop refresh is embedded in the workbook. The HTML dashboard operates independently.

@@ -18,6 +18,14 @@ class TableauTest(unittest.TestCase):
             package(out)
             with ZipFile(out/'CommerceGuard.twbx') as archive:
                 root = ET.fromstring(archive.read('CommerceGuard.twb'))
+                settings = root.find("./datasources/datasource/extract")
+                self.assertEqual(settings.get('count'), '-1')
+                self.assertEqual(settings.get('units'), 'records')
+                extract = root.find("./datasources/datasource/extract[@enabled='true']/connection")
+                self.assertIsNotNone(extract)
+                self.assertEqual(extract.get('class'), 'hyper')
+                self.assertEqual(extract.find('relation').get('table'), '[Extract].[Extract]')
+                self.assertGreater(archive.getinfo(extract.get('dbname')).file_size, 0)
 
         self.assertRegex(root.get('source-build',''), r'^\d+\.\d+\.\d+ \([\d.]+\)$')
         names = {sheet.get('name') for sheet in root.findall('worksheets/worksheet')}

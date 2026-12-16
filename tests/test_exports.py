@@ -52,6 +52,21 @@ class ExportTest(unittest.TestCase):
         with ZipFile(OUT/'CommerceGuard.twbx') as z:
             self.assertIsNone(z.testzip())
             wb=xml.fromstring(z.read('CommerceGuard.twb'))
+            from tempfile import TemporaryDirectory
+            from tableauhyperapi import HyperProcess, Connection, Telemetry
+            connection = wb.find("./datasources/datasource/extract[@enabled='true']/connection[@class='hyper']")
+            self.assertIsNotNone(connection)
+            with TemporaryDirectory() as tmp:
+                path = z.extract(connection.get('dbname'), tmp)
+                with HyperProcess(Telemetry.DO_NOT_SEND_USAGE_DATA_TO_TABLEAU,
+                                  parameters={'log_config': ''}) as server:
+                    with Connection(server.endpoint, path) as db:
+                        rows = db.execute_list_query(
+                            'SELECT "Month", count(*), sum("Priority") FROM "Extract"."Extract" GROUP BY 1')
+                        self.assertEqual(sum(r[1] for r in rows),3420)
+                        self.assertIn(('2018-03',676),[(r[0],r[1]) for r in rows])
+                        self.assertEqual(db.execute_scalar_query(
+                            'SELECT count(*) FROM "Extract"."Extract" WHERE "Gap" IS NULL'),1)
             sheets={s.get('name') for s in wb.findall('./worksheets/worksheet')}
             self.assertIn(wb.find('.//action/source').get('worksheet'),sheets)
             self.assertEqual(wb.find('.//action/command').get('command'),'tsc:tsl-filter')
