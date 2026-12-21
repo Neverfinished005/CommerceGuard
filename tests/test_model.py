@@ -2,6 +2,11 @@ import unittest
 from pipeline import connect, ROOT
 
 
+def setUpModule():
+    if not (ROOT / '.env').exists():
+        raise unittest.SkipTest('needs the local database: see README setup')
+
+
 class ModelTest(unittest.TestCase):
     def setUp(self):
         db = connect()

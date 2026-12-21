@@ -9,6 +9,11 @@ from executive import EXTRACT, SELLERS, TIERS, inputs
 from pipeline import OUT
 
 
+def setUpModule():
+    if not (OUT / 'Queue.csv').exists():
+        raise unittest.SkipTest('needs generated reports: run pipeline.py first')
+
+
 class ExecutiveTest(unittest.TestCase):
     def test_totals(self):
         queue, rates = inputs(OUT)
