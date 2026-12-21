@@ -7,6 +7,11 @@ from openpyxl import load_workbook
 from pipeline import OUT
 
 
+def setUpModule():
+    if not (OUT / 'Queue.csv').exists():
+        raise unittest.SkipTest('needs generated reports: run pipeline.py first')
+
+
 class DesktopInputs(unittest.TestCase):
     def test_excel_formula_controls(self):
         path = OUT / 'CommerceGuard.xlsx'

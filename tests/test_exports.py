@@ -5,6 +5,11 @@ from pipeline import OUT
 import pandas as pd
 
 
+def setUpModule():
+    if not (OUT / 'Queue.csv').exists():
+        raise unittest.SkipTest('needs generated reports: run pipeline.py first')
+
+
 class ExportTest(unittest.TestCase):
     """Regression checks for the two pinned source archives."""
     def test_delivered(self):
